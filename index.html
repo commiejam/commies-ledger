@@ -36,6 +36,18 @@
 :root[data-theme="dark"] .error{background:#49262c;color:#ffbdc3}
 :root[data-theme="dark"] a{color:#a8cbff}
 #themeChoice{max-width:220px}
+
+/* iOS Safari date control and small-screen overflow fixes */
+html{width:100%;overflow-x:hidden}
+body{width:100%;min-width:0;overflow-x:hidden}
+.panel,.screen,.row,.review-edit{min-width:0;max-width:100%}
+input,select,textarea{display:block;min-width:0;max-width:100%;box-sizing:border-box}
+input[type="date"]{width:100%;min-width:0;max-width:100%;-webkit-appearance:none;appearance:none;min-height:50px;line-height:1.4}
+input[type="date"]::-webkit-date-and-time-value{min-width:0;text-align:left}
+input[type="date"]::-webkit-datetime-edit{min-width:0;max-width:100%}
+input[type="date"]::-webkit-calendar-picker-indicator{flex-shrink:0}
+.actions>button{max-width:100%;white-space:normal}
+@media(max-width:380px){body{padding-left:12px;padding-right:12px}.panel{padding:14px}.tabs button{font-size:12px}}
 </style><script>try{const t=localStorage.getItem("commies-ledger-theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}</script></head><body>
 <header><h1>🐈 Commie's Ledger</h1><div class="muted">Expenses, without the spreadsheet gymnastics.</div></header>
 <div id="message" role="status" aria-live="polite"></div>
