@@ -73,8 +73,8 @@ html:not([data-theme="light"]) nav.tabs button:not(.danger):not(.secondary){back
 html:not([data-theme="light"]) nav.tabs button.active,
 html:not([data-theme="light"]) nav.tabs button.active:not(.danger):not(.secondary){background:#303036!important;color:#fff!important}
 html:not([data-theme="light"]) nav.tabs button.active:after{background:#bba1e6!important}
-</style><script>try{const t=localStorage.getItem("commies-ledger-theme");document.documentElement.dataset.theme=t==='light'?'light':'dark'}catch(e){}</script></head><body>
-<header><span style="font-size:11px;color:#bca6d8">✦ NIGHT EDITION · v3.4</span><h1>🐈‍⬛ Commie's Ledger <span class="brand-sparkle">✦</span></h1><div class="muted">Expenses, without the spreadsheet gymnastics.</div></header>
+.draft-head{font-weight:700;margin-bottom:8px;color:#c5a9f0}.draft-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.draft-grid>div{min-width:0}.draft-grid input,.draft-grid select{width:100%;min-width:0}.draft-grid label{font-size:12px;margin:4px 0}.draft-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.draft-actions button{padding:8px 10px}.correction-warning{margin:14px 0;padding:12px;border-radius:12px;background:#42351f;color:#ffe0a6}.correction-warning label{display:flex;align-items:flex-start;gap:10px;font-size:13px}.correction-warning input{width:18px;flex:none;margin:3px 0}@media(max-width:370px){.draft-grid{grid-template-columns:1fr}}</style><script>try{const t=localStorage.getItem("commies-ledger-theme");document.documentElement.dataset.theme=t==='light'?'light':'dark'}catch(e){}</script></head><body>
+<header><span style="font-size:11px;color:#bca6d8">✦ NIGHT EDITION · v3.5</span><h1>🐈‍⬛ Commie's Ledger <span class="brand-sparkle">✦</span></h1><div class="muted">Expenses, without the spreadsheet gymnastics.</div></header>
 <div id="message" role="status" aria-live="polite"></div>
 <section id="home" class="screen"><div class="hero"><div class="muted">This month · paid spending</div><div class="total" id="homeTotal">฿0.00</div><div class="muted" id="homeCompare">Your spending at a glance</div></div><div class="kpis"><div class="kpi"><span class="subtle">Today · paid</span><strong id="homeToday">฿0.00</strong></div><div class="kpi"><span class="subtle">Pending</span><strong id="homePending">฿0.00</strong></div></div><div class="quick-actions"><button type="button" id="quickAdd">＋ Add expenses</button><button type="button" id="quickHistory" class="secondary">View history</button></div><div class="panel"><div class="section-head"><h2>Recent transactions</h2><span class="subtle" id="recentCount"></span></div><div id="recentItems"></div></div></section><section id="add" class="screen hidden"><div class="panel"><div class="prompt-heading"><span class="prompt-avatar">🐈‍⬛</span><div><h2>Tell me what you spent 💬</h2><p class="muted">Type naturally. I learn categories from your corrections.</p></div></div><label for="date">📅 When did this happen?</label><input id="date" type="date"><label for="raw">✍️ Your expense prompt</label><div class="prompt-composer"><textarea id="raw" placeholder="Dear Ledger…&#10;🚆 BTS 32&#10;☕ Breakfast 90&#10;🐈 Starlight flea genocide 99"></textarea><div class="prompt-footer"><span>🐾 I suggest. You approve.</span><span>฿ THB</span></div></div><div class="quick-actions" aria-label="Quick expense examples"><button type="button" class="secondary mini" data-example="Taxi bike 15">🏍️ Taxi bike</button><button type="button" class="secondary mini" data-example="BTS 32">🚆 BTS</button><button type="button" class="secondary mini" data-example="Coffee 65">☕ Coffee</button><button type="button" class="secondary mini" data-example="Starlight food 90">🐈 Starlight</button></div><p class="muted">Write naturally: one expense per line, or separate purchases with “and”, “then”, or commas. I suggest categories from keywords and past corrections. Check the review before saving.</p><button id="reviewBtn" type="button">✨ Decode my expenses</button></div><div id="reviewPanel" class="panel hidden"><h2>🐾 Did I get that right?</h2><p class="muted" id="reviewNotice">Confirm amounts and categories before saving.</p><div id="reviewItems"></div><p><strong>Review total: <span id="reviewTotal">฿0.00</span></strong></p><div class="actions"><button id="saveBtn" type="button">💾 Save to my ledger</button><button id="cancelBtn" type="button" class="secondary">Cancel</button></div></div></section>
 <section id="history" class="screen hidden"><div class="panel"><div class="section-head"><h2>Transaction history</h2><span class="subtle">Search & edit</span></div><label for="historySearch">Search description</label><input id="historySearch" type="search" placeholder="Try BTS, Starlight, coffee…"><div class="filter-grid"><div><label for="month">Month</label><select id="month"><option value="">All dates</option></select></div><div><label for="historyCategory">Category</label><select id="historyCategory"><option value="">All categories</option></select></div></div><p id="historyCount" class="muted"></p><div id="historyItems"></div></div></section>
@@ -137,10 +137,61 @@ function interpretInput(raw){
  return {valid,skipped};
 }
 function el(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n}
-function review(){const result=interpretInput($('raw').value);draft=result.valid;$('reviewNotice').textContent=draft.length+' recognized · '+result.skipped.length+' skipped. '+(result.skipped.length?'Not recognized: '+result.skipped.slice(0,2).join(' / ')+'. ':'')+'Check amounts, categories and payment status before saving.';const root=$('reviewItems');root.replaceChildren();if(result.skipped.length){notify('Some text could not be parsed. Please review skipped items before saving.','error')}if(!draft.length){$('reviewPanel').classList.add('hidden');notify('No expenses recognized. Try: Breakfast 90','error');return}draft.forEach((e,i)=>{const box=el('div',undefined,'entry');box.append(el('div',iconFor(e.category)+' '+e.description));const fields=el('div',undefined,'review-edit');const amount=el('input');amount.type='number';amount.min='0.01';amount.step='0.01';amount.value=e.amount;amount.addEventListener('input',()=>{e.amount=Number(amount.value);sumDraft()});const cat=el('select');categories.forEach(c=>{const o=el('option',c);o.value=c;cat.append(o)});cat.value=e.category;cat.addEventListener('change',()=>e.category=cat.value);const status=el('select');[['paid','Paid'],['pending','Pending (not counted yet)']].forEach(([v,t])=>{const o=el('option',t);o.value=v;status.append(o)});status.value=e.status;status.addEventListener('change',()=>e.status=status.value);fields.append(el('div',e.date),amount,cat,status);box.append(fields);root.append(box)});sumDraft();$('reviewPanel').classList.remove('hidden');$('reviewPanel').scrollIntoView({behavior:'smooth',block:'start'});$('message').textContent=''}
+const CORRECTIONS_KEY='commies-ledger-prompt-corrections-v1';
+let lastReviewSource='',reviewHadSkipped=false,reviewSkipApproved=false;
+function correctionKey(t){return String(t||'').trim().replace(/\s+/g,' ').toLowerCase()}
+function correctionStore(){try{return JSON.parse(localStorage.getItem(CORRECTIONS_KEY)||'{}')}catch(e){return {}}}
+function rememberCorrection(){try{const data=correctionStore(),key=correctionKey(lastReviewSource);if(!key)return;data[key]=draft.map(e=>({description:e.description,amount:e.amount,category:e.category,status:e.status}));const keys=Object.keys(data);if(keys.length>100)delete data[keys[0]];localStorage.setItem(CORRECTIONS_KEY,JSON.stringify(data))}catch(e){notify('Correction could not be remembered on this device.','error')}}
+function makeDraft(description='New expense',amount=0){return {date:$('date').value||today(),description,amount,category:classify(description),status:'paid'}}
+function review(){
+ lastReviewSource=$('raw').value;const saved=correctionStore()[correctionKey(lastReviewSource)],result=interpretInput(lastReviewSource);
+ draft=Array.isArray(saved)?saved.map(e=>({...makeDraft(e.description,e.amount),category:categories.includes(e.category)?e.category:classify(e.description),status:e.status==='pending'?'pending':'paid'})):result.valid;
+ reviewHadSkipped=!saved&&result.skipped.length>0;reviewSkipApproved=false;
+ $('reviewPanel').classList.remove('hidden');
+ renderDraft();
+ $('reviewPanel').scrollIntoView({behavior:'smooth',block:'start'});
+ $('message').textContent='';
+}
+function renderDraft(){
+ const root=$('reviewItems');root.replaceChildren();
+ $('reviewNotice').textContent=draft.length+' transaction(s) · '+(reviewHadSkipped?'Some text was not understood. Correct the items or confirm skipped text before saving.':'Check every detail before saving.')+' Corrections to this exact prompt can be remembered.';
+ if(!draft.length)root.append(el('p','No transactions recognized. Tap “Add missing expense” to create one.','muted'));
+ draft.forEach((e,i)=>{
+  const box=el('div',undefined,'entry'),head=el('div','🐛 Correct expense '+(i+1),'draft-head');
+  const desc=el('input'),amount=el('input'),cat=el('select'),status=el('select');
+  desc.value=e.description;desc.placeholder='What was it?';desc.setAttribute('aria-label','Expense description '+(i+1));
+  desc.addEventListener('input',()=>{e.description=desc.value});
+  amount.type='number';amount.min='0.01';amount.step='0.01';amount.value=e.amount;amount.setAttribute('aria-label','Amount '+(i+1));
+  amount.addEventListener('input',()=>{e.amount=Number(amount.value);sumDraft()});
+  categories.forEach(c=>{const o=el('option',c);o.value=c;cat.append(o)});cat.value=e.category;cat.addEventListener('change',()=>{e.category=cat.value});
+  [['paid','Paid'],['pending','Pending']].forEach(([v,t])=>{const o=el('option',t);o.value=v;status.append(o)});status.value=e.status;status.addEventListener('change',()=>{e.status=status.value});
+  const grid=el('div',undefined,'draft-grid');
+  const field=(name,input)=>{const wrap=el('div');wrap.append(el('label',name),input);return wrap};
+  grid.append(field('Description',desc),field('Amount ฿',amount),field('Category',cat),field('Status',status));
+  const actions=el('div',undefined,'draft-actions'),split=el('button','✂️ Split','secondary mini'),merge=el('button','🔗 Merge next','secondary mini'),remove=el('button','✕ Remove','secondary mini');
+  [split,merge,remove].forEach(x=>x.type='button');
+  split.addEventListener('click',()=>{
+   const answer=prompt('Enter the TWO expenses on separate lines, each with its own amount:',e.description+' '+e.amount+'\nNew expense 0');
+   if(answer===null)return;const lines=answer.split(/\r?\n/).filter(x=>x.trim()),parsed=lines.map(parseLine);
+   if(lines.length!==2||parsed.some(x=>!x)){notify('Enter exactly two lines with a positive amount on each.','error');return}
+   draft.splice(i,1,...parsed);renderDraft();
+  });
+  merge.disabled=i===draft.length-1;
+  merge.addEventListener('click',()=>{
+   const next=draft[i+1];if(!next)return;
+   const description=prompt('Combined description:',e.description+' + '+next.description);if(description===null||!description.trim())return;
+   draft.splice(i,2,{...e,description:description.trim(),amount:Number(e.amount)+Number(next.amount),category:e.category,status:e.status});renderDraft();
+  });
+  remove.addEventListener('click',()=>{draft.splice(i,1);renderDraft()});
+  actions.append(split,merge,remove);box.append(head,grid,actions);root.append(box);
+ });
+ const add=el('button','＋ Add missing expense','secondary');add.type='button';add.addEventListener('click',()=>{draft.push(makeDraft('New expense',0));renderDraft()});root.append(add);
+ if(reviewHadSkipped){const warning=el('div',undefined,'correction-warning'),check=el('input');check.type='checkbox';check.checked=reviewSkipApproved;check.addEventListener('change',()=>reviewSkipApproved=check.checked);const label=el('label','I checked the original prompt and corrected or intentionally excluded everything the parser skipped.');label.prepend(check);warning.append(label);root.append(warning)}
+ sumDraft();
+}
 function sumDraft(){$('reviewTotal').textContent=money(draft.reduce((s,e)=>s+(Number(e.amount)||0),0))}
 function uuid(){return typeof crypto!=='undefined'&&typeof crypto.randomUUID==='function'?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2)}
-function save(){if(!draft.length)return;if(draft.some(e=>!Number.isFinite(e.amount)||e.amount<=0)){notify('Please correct amounts before saving.','error');return}const old=entries.slice(),now=new Date().toISOString();entries=entries.concat(draft.map(e=>({...e,id:uuid(),createdAt:now})));if(!persist()){entries=old;return}learnCategories(draft);window.dispatchEvent(new Event('ledger-local-change'));const count=draft.length;draft=[];$('raw').value='';$('reviewPanel').classList.add('hidden');refresh();notify('Saved '+count+' transaction(s).')}
+function save(){if(!draft.length){notify('Add at least one expense first.','error');return}if(reviewHadSkipped&&!reviewSkipApproved){notify('Confirm the skipped text before saving.','error');return}if(draft.some(e=>!String(e.description||'').trim())){notify('Every expense needs a description.','error');return}if(draft.some(e=>!Number.isFinite(e.amount)||e.amount<=0)){notify('Please correct amounts before saving.','error');return}const old=entries.slice(),now=new Date().toISOString();entries=entries.concat(draft.map(e=>({...e,id:uuid(),createdAt:now})));if(!persist()){entries=old;return}learnCategories(draft);rememberCorrection();window.dispatchEvent(new Event('ledger-local-change'));const count=draft.length;draft=[];reviewHadSkipped=false;reviewSkipApproved=false;$('raw').value='';$('reviewPanel').classList.add('hidden');refresh();notify('Saved '+count+' transaction(s).')}
 function months(){return [...new Set(entries.map(e=>String(e.date||'').slice(0,7)).filter(Boolean))].sort().reverse()}
 function setMonths(){const ms=months();const cat=$('historyCategory'),selected=cat.value;cat.replaceChildren();const all=el('option','All categories');all.value='';cat.append(all);categories.forEach(c=>{const o=el('option',c);o.value=c;cat.append(o)});cat.value=categories.includes(selected)?selected:'';[['month',true],['trendMonth',false]].forEach(([id,all])=>{const node=$(id),old=node.value;node.replaceChildren();if(all){const o=el('option','All dates');o.value='';node.append(o)}ms.forEach(m=>{const o=el('option',m);o.value=m;node.append(o)});node.value=ms.includes(old)||all&&old===''?old:(all?'':ms[0]||'')})}
 
