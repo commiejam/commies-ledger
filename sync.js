@@ -31,6 +31,23 @@ async function sync(){
  }catch(e){state('Sync failed: '+e.message+' · Local records kept. Retry when online.','error')}
  finally{busy=false;if(queued&&user){queued=false;setTimeout(sync,250)}}
 }
+$('passwordLogin').addEventListener('click',async()=>{
+ const email=$('loginEmail').value.trim(),password=$('loginPassword').value;
+ if(!email||!password){state('Enter your email and password.','error');return}
+ $('passwordLogin').disabled=true;state('Signing in…');
+ try{const {error}=await client.auth.signInWithPassword({email,password});if(error)throw error;$('loginPassword').value='';state('Signed in. Sync starting…');setTimeout(sync,0)}
+ catch(e){state('Password sign-in failed: '+e.message,'error')}
+ finally{$('passwordLogin').disabled=false}
+});
+$('setPassword').addEventListener('click',async()=>{
+ if(!user){state('Sign in first to set a password.','error');return}
+ const password=$('newPassword').value;
+ if(password.length<8){state('Use a password with at least 8 characters.','error');return}
+ $('setPassword').disabled=true;state('Saving password…');
+ try{const {error}=await client.auth.updateUser({password});if(error)throw error;$('newPassword').value='';state('Password saved ✓. Use this email and password inside your Home Screen app.')}
+ catch(e){state('Could not save password: '+e.message,'error')}
+ finally{$('setPassword').disabled=false}
+});
 $('sendLogin').addEventListener('click',async()=>{
  const email=$('loginEmail').value.trim();
  if(!/^\S+@\S+\.\S+$/.test(email)){state('Enter a valid email address.','error');return}
