@@ -72,14 +72,70 @@ function sumDraft(){$('reviewTotal').textContent=money(draft.reduce((s,e)=>s+(Nu
 function uuid(){return typeof crypto!=='undefined'&&typeof crypto.randomUUID==='function'?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2)}
 function save(){if(!draft.length)return;if(draft.some(e=>!Number.isFinite(e.amount)||e.amount<=0)){notify('Please correct amounts before saving.','error');return}const old=entries.slice(),now=new Date().toISOString();entries=entries.concat(draft.map(e=>({...e,id:uuid(),createdAt:now})));if(!persist()){entries=old;return}window.dispatchEvent(new Event('ledger-local-change'));const count=draft.length;draft=[];$('raw').value='';$('reviewPanel').classList.add('hidden');refresh();notify('Saved '+count+' transaction(s).')}
 function months(){return [...new Set(entries.map(e=>String(e.date||'').slice(0,7)).filter(Boolean))].sort().reverse()}
-function setMonths(){const ms=months();[['month',true],['trendMonth',false]].forEach(([id,all])=>{const node=$(id),old=node.value;node.replaceChildren();if(all){const o=el('option','All dates');o.value='';node.append(o)}ms.forEach(m=>{const o=el('option',m);o.value=m;node.append(o)});node.value=ms.includes(old)||all&&old===''?old:(all?'':ms[0]||'')})}
-function renderHistory(){const m=$('month').value;const rows=entries.filter(e=>!m||String(e.date).startsWith(m)).sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.createdAt||'').localeCompare(String(a.createdAt||'')));$('historyCount').textContent=rows.length+' saved transaction(s)';const root=$('historyItems');root.replaceChildren();if(!rows.length){root.append(el('p','No records for this selection.','muted'));return}rows.forEach(e=>{const box=el('div',undefined,'entry'),top=el('div',undefined,'line');top.append(el('strong',e.description||'Expense'),el('span',money(e.amount),'amount'));box.append(top,el('div',String(e.date||'')+' · '+(e.category||'Other')+' · '+(e.status==='pending'?'Pending AIS':'Paid'),'status'));root.append(box)})}
-function renderTrends(){const m=$('trendMonth').value,rows=entries.filter(e=>String(e.date||'').startsWith(m)),paid=rows.filter(e=>e.status!=='pending'),pending=rows.filter(e=>e.status==='pending');$('trendTotal').textContent=money(paid.reduce((s,e)=>s+Number(e.amount||0),0));$('pendingTotal').textContent='Pending, excluded: '+money(pending.reduce((s,e)=>s+Number(e.amount||0),0));const totals={};paid.forEach(e=>totals[e.category||'Other']=(totals[e.category||'Other']||0)+Number(e.amount||0));const root=$('categoryTotals');root.replaceChildren();Object.entries(totals).sort((a,b)=>b[1]-a[1]).forEach(([k,v])=>{const line=el('div',undefined,'entry line');line.append(el('span',k),el('strong',money(v)));root.append(line)});if(!Object.keys(totals).length)root.append(el('p','No paid records for this month.','muted'))}
-function refresh(){setMonths();renderHistory();renderTrends();$('storageCount').textContent=entries.length+' records stored on this device.'}
+function setMonths(){const ms=months();const cat=$('historyCategory'),selected=cat.value;cat.replaceChildren();const all=el('option','All categories');all.value='';cat.append(all);categories.forEach(c=>{const o=el('option',c);o.value=c;cat.append(o)});cat.value=categories.includes(selected)?selected:'';[['month',true],['trendMonth',false]].forEach(([id,all])=>{const node=$(id),old=node.value;node.replaceChildren();if(all){const o=el('option','All dates');o.value='';node.append(o)}ms.forEach(m=>{const o=el('option',m);o.value=m;node.append(o)});node.value=ms.includes(old)||all&&old===''?old:(all?'':ms[0]||'')})}
+
+const iconFor=c=>({'Food & Drinks':'☕','Transport':'🚆','Groceries':'🛒','Shopping':'🛍️','Starlight / Pets':'🐈','Bills & Utilities':'💡','Subscriptions':'🔁','Travel':'✈️','Health & Beauty':'💊','Gifts & Family':'🎁','Other':'🧾'})[c]||'🧾';
+const byNewest=(a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.createdAt||'').localeCompare(String(a.createdAt||''));
+const total=rows=>rows.reduce((v,e)=>v+Number(e.amount||0),0);
+function switchTab(tab){document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('hidden',x.id!==tab));document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x.dataset.tab===tab));refresh();window.scrollTo(0,0)}
+function transactionCard(e,editable=false){
+ const box=el('div',undefined,'txn'),ico=el('span',iconFor(e.category),'icon-pill'),main=el('div',undefined,'txn-main'),right=el('div',undefined,'txn-right');
+ main.append(el('div',e.description||'Expense','txn-title'),el('div',String(e.date||'')+' · '+(e.category||'Other')+(e.status==='pending'?' · Pending':' · Paid'),'txn-meta'));
+ right.append(el('strong',money(e.amount),'amount'));
+ if(editable){const buttons=el('div',undefined,'txn-actions'),edit=el('button','Edit','secondary mini'),del=el('button','Delete','danger mini');edit.type=del.type='button';edit.addEventListener('click',()=>openEditor(box,e));del.addEventListener('click',()=>deleteEntry(e));buttons.append(edit,del);right.append(buttons)}
+ box.append(ico,main,right);return box;
+}
+function renderHome(){
+ const now=today(),month=now.slice(0,7),paid=entries.filter(e=>e.status!=='pending'),current=paid.filter(e=>String(e.date||'').startsWith(month)),pending=entries.filter(e=>e.status==='pending'&&String(e.date||'').startsWith(month));
+ $('homeTotal').textContent=money(total(current));$('homeToday').textContent=money(total(current.filter(e=>e.date===now)));$('homePending').textContent=money(total(pending));
+ const prior=new Date(Number(month.slice(0,4)),Number(month.slice(5,7))-2,1),prev=prior.getFullYear()+'-'+String(prior.getMonth()+1).padStart(2,'0'),prevTotal=total(paid.filter(e=>String(e.date||'').startsWith(prev)));
+ $('homeCompare').textContent='Previous month: '+money(prevTotal)+' · '+current.length+' paid entries this month';
+ const recent=entries.slice().sort(byNewest).slice(0,6),root=$('recentItems');root.replaceChildren();$('recentCount').textContent=entries.length+' total';
+ if(!recent.length)root.append(el('p','Nothing here yet. Add your first expense!','muted'));else recent.forEach(e=>root.append(transactionCard(e)));
+}
+function openEditor(box,e){
+ document.querySelectorAll('.editor').forEach(n=>n.remove());
+ const editor=el('div',undefined,'editor'),title=el('strong','Edit transaction');
+ const desc=el('input'),date=el('input'),amount=el('input'),category=el('select'),status=el('select');
+ desc.value=e.description||'';date.type='date';date.value=e.date||today();amount.type='number';amount.step='0.01';amount.min='0.01';amount.value=e.amount;
+ categories.forEach(c=>{const o=el('option',c);o.value=c;category.append(o)});category.value=e.category||'Other';
+ [['paid','Paid'],['pending','Pending']].forEach(([v,t])=>{const o=el('option',t);o.value=v;status.append(o)});status.value=e.status==='pending'?'pending':'paid';
+ const field=(name,node)=>{const label=el('label',name);editor.append(label,node)};
+ editor.append(title);field('Description',desc);field('Date',date);field('Amount (THB)',amount);field('Category',category);field('Status',status);
+ const buttons=el('div',undefined,'actions'),saveBtn=el('button','Save changes'),cancelBtn=el('button','Cancel','secondary');saveBtn.type=cancelBtn.type='button';
+ cancelBtn.addEventListener('click',()=>editor.remove());
+ saveBtn.addEventListener('click',()=>{const n=Number(amount.value);if(!desc.value.trim()||!date.value||!Number.isFinite(n)||n<=0){notify('Enter a description, date, and valid positive amount.','error');return}
+ const old={...e};Object.assign(e,{description:desc.value.trim(),date:date.value,amount:n,category:category.value,status:status.value});
+ if(!persist()){Object.assign(e,old);return}refresh();notify('Transaction updated locally. Cloud sync is not yet verified for edits.');});
+ buttons.append(saveBtn,cancelBtn);editor.append(buttons);box.after(editor);editor.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function deleteEntry(e){
+ if(!confirm('Delete "'+(e.description||'Expense')+'" for '+money(e.amount)+' from this device? Cloud sync is not yet verified for deletions.'))return;
+ const old=entries.slice();entries=entries.filter(x=>x.id!==e.id);if(!persist()){entries=old;return}refresh();notify('Deleted locally. A future cloud sync could restore this record.');
+}
+function renderHistory(){
+ const m=$('month').value,q=$('historySearch').value.trim().toLowerCase(),c=$('historyCategory').value;
+ const rows=entries.filter(e=>(!m||String(e.date||'').startsWith(m))&&(!c||e.category===c)&&(!q||String(e.description||'').toLowerCase().includes(q))).sort(byNewest);
+ $('historyCount').textContent=rows.length+' transaction(s) · '+money(total(rows.filter(e=>e.status!=='pending')))+' paid';
+ const root=$('historyItems');root.replaceChildren();if(!rows.length){root.append(el('p','No matching records.','muted'));return}
+ rows.forEach(e=>root.append(transactionCard(e,true)));
+}
+function renderTrends(){
+ const m=$('trendMonth').value,rows=entries.filter(e=>String(e.date||'').startsWith(m)),paid=rows.filter(e=>e.status!=='pending'),pending=rows.filter(e=>e.status==='pending'),sum=total(paid);
+ $('trendTotal').textContent=money(sum);$('pendingTotal').textContent='Pending, excluded: '+money(total(pending));
+ const totals={};paid.forEach(e=>totals[e.category||'Other']=(totals[e.category||'Other']||0)+Number(e.amount||0));
+ const root=$('categoryTotals');root.replaceChildren();const sorted=Object.entries(totals).sort((a,b)=>b[1]-a[1]);
+ sorted.forEach(([k,v])=>{const row=el('div',undefined,'chart-row'),label=el('div',iconFor(k)+' '+k,'chart-label'),track=el('div',undefined,'chart-track'),fill=el('div',undefined,'chart-fill');fill.style.width=(sum?v/sum*100:0)+'%';track.append(fill);row.append(label,track,el('span',money(v),'chart-amount'));root.append(row)});
+ if(!sorted.length)root.append(el('p','No paid records for this month.','muted'));
+ const bars=$('monthlyBars');bars.replaceChildren();const anchor=new Date(),series=[];
+ for(let i=5;i>=0;i--){const d=new Date(anchor.getFullYear(),anchor.getMonth()-i,1),key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');series.push({key,label:d.toLocaleDateString('en-US',{month:'short'}),value:total(entries.filter(e=>e.status!=='pending'&&String(e.date||'').startsWith(key)))})}
+ const max=Math.max(1,...series.map(x=>x.value));series.forEach(x=>{const col=el('div',undefined,'bar-col'),visual=el('div',undefined,'bar-visual'),bar=el('div',undefined,'bar');bar.style.height=Math.max(3,x.value/max*100)+'%';bar.title=x.key+': '+money(x.value);visual.append(bar);col.append(visual,el('small',x.label),el('small',x.value?money(x.value):'—'));bars.append(col)});
+}
+function refresh(){setMonths();renderHome();renderHistory();renderTrends();$('storageCount').textContent=entries.length+' records stored on this device.'}
 function download(name,content,type){const url=URL.createObjectURL(new Blob([content],{type})),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000)}
 function csvCell(v){return '"'+String(v??'').replace(/"/g,'""')+'"'}
-$('reviewBtn').addEventListener('click',review);$('saveBtn').addEventListener('click',save);$('cancelBtn').addEventListener('click',()=>{$('reviewPanel').classList.add('hidden');draft=[]});$('month').addEventListener('change',renderHistory);$('trendMonth').addEventListener('change',renderTrends);
-document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('hidden',s.id!==b.dataset.tab));document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));refresh();window.scrollTo(0,0)}));
+$('reviewBtn').addEventListener('click',review);$('saveBtn').addEventListener('click',save);$('cancelBtn').addEventListener('click',()=>{$('reviewPanel').classList.add('hidden');draft=[]});$('month').addEventListener('change',renderHistory);$('historySearch').addEventListener('input',renderHistory);$('historyCategory').addEventListener('change',renderHistory);$('quickAdd').addEventListener('click',()=>switchTab('add'));$('quickHistory').addEventListener('click',()=>switchTab('history'));$('trendMonth').addEventListener('change',renderTrends);
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
 $('exportJson').addEventListener('click',()=>download('commies-ledger-backup-'+today()+'.json',JSON.stringify({version:1,exportedAt:new Date().toISOString(),entries},null,2),'application/json'));
 $('exportCsv').addEventListener('click',()=>download('commies-ledger-'+today()+'.csv',[['date','description','amount','category','status','id'].map(csvCell).join(','),...entries.map(e=>['date','description','amount','category','status','id'].map(k=>csvCell(e[k])).join(','))].join('\r\n'),'text/csv'));
 $('importJson').addEventListener('change',async ev=>{const f=ev.target.files[0];if(!f)return;try{const json=JSON.parse(await f.text()),incoming=Array.isArray(json)?json:json.entries;if(!Array.isArray(incoming))throw Error('Backup must contain an entries array');const clean=incoming.filter(e=>e&&typeof e.date==='string'&&Number.isFinite(Number(e.amount))&&Number(e.amount)>0).map(e=>({...e,id:e.id||uuid(),amount:Number(e.amount)}));const old=entries.slice(),ids=new Set(entries.map(e=>e.id));clean.forEach(e=>{if(!ids.has(e.id)){entries.push(e);ids.add(e.id)}});if(!persist()){entries=old;return}window.dispatchEvent(new Event('ledger-local-change'));refresh();notify('Imported '+(entries.length-old.length)+' new transaction(s).')}catch(e){notify('Import failed: '+e.message,'error')}finally{ev.target.value=''}});
