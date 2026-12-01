@@ -74,7 +74,7 @@ html:not([data-theme="light"]) nav.tabs button.active,
 html:not([data-theme="light"]) nav.tabs button.active:not(.danger):not(.secondary){background:#303036!important;color:#fff!important}
 html:not([data-theme="light"]) nav.tabs button.active:after{background:#bba1e6!important}
 .draft-head{font-weight:700;margin-bottom:8px;color:#c5a9f0}.draft-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.draft-grid>div{min-width:0}.draft-grid input,.draft-grid select{width:100%;min-width:0}.draft-grid label{font-size:12px;margin:4px 0}.draft-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.draft-actions button{padding:8px 10px}.correction-warning{margin:14px 0;padding:12px;border-radius:12px;background:#42351f;color:#ffe0a6}.correction-warning label{display:flex;align-items:flex-start;gap:10px;font-size:13px}.correction-warning input{width:18px;flex:none;margin:3px 0}@media(max-width:370px){.draft-grid{grid-template-columns:1fr}}</style><script>try{const t=localStorage.getItem("commies-ledger-theme");document.documentElement.dataset.theme=t==='light'?'light':'dark'}catch(e){}</script></head><body>
-<header><span style="font-size:11px;color:#bca6d8">✦ NIGHT EDITION · v3.5</span><h1>🐈‍⬛ Commie's Ledger <span class="brand-sparkle">✦</span></h1><div class="muted">Expenses, without the spreadsheet gymnastics.</div></header>
+<header><span style="font-size:11px;color:#bca6d8">✦ NIGHT EDITION · v3.6</span><h1>🐈‍⬛ Commie's Ledger <span class="brand-sparkle">✦</span></h1><div class="muted">Expenses, without the spreadsheet gymnastics.</div></header>
 <div id="message" role="status" aria-live="polite"></div>
 <section id="home" class="screen"><div class="hero"><div class="muted">This month · paid spending</div><div class="total" id="homeTotal">฿0.00</div><div class="muted" id="homeCompare">Your spending at a glance</div></div><div class="kpis"><div class="kpi"><span class="subtle">Today · paid</span><strong id="homeToday">฿0.00</strong></div><div class="kpi"><span class="subtle">Pending</span><strong id="homePending">฿0.00</strong></div></div><div class="quick-actions"><button type="button" id="quickAdd">＋ Add expenses</button><button type="button" id="quickHistory" class="secondary">View history</button></div><div class="panel"><div class="section-head"><h2>Recent transactions</h2><span class="subtle" id="recentCount"></span></div><div id="recentItems"></div></div></section><section id="add" class="screen hidden"><div class="panel"><div class="prompt-heading"><span class="prompt-avatar">🐈‍⬛</span><div><h2>Tell me what you spent 💬</h2><p class="muted">Type naturally. I learn categories from your corrections.</p></div></div><label for="date">📅 When did this happen?</label><input id="date" type="date"><label for="raw">✍️ Your expense prompt</label><div class="prompt-composer"><textarea id="raw" placeholder="Dear Ledger…&#10;🚆 BTS 32&#10;☕ Breakfast 90&#10;🐈 Starlight flea genocide 99"></textarea><div class="prompt-footer"><span>🐾 I suggest. You approve.</span><span>฿ THB</span></div></div><div class="quick-actions" aria-label="Quick expense examples"><button type="button" class="secondary mini" data-example="Taxi bike 15">🏍️ Taxi bike</button><button type="button" class="secondary mini" data-example="BTS 32">🚆 BTS</button><button type="button" class="secondary mini" data-example="Coffee 65">☕ Coffee</button><button type="button" class="secondary mini" data-example="Starlight food 90">🐈 Starlight</button></div><p class="muted">Write naturally: one expense per line, or separate purchases with “and”, “then”, or commas. I suggest categories from keywords and past corrections. Check the review before saving.</p><button id="reviewBtn" type="button">✨ Decode my expenses</button></div><div id="reviewPanel" class="panel hidden"><h2>🐾 Did I get that right?</h2><p class="muted" id="reviewNotice">Confirm amounts and categories before saving.</p><div id="reviewItems"></div><p><strong>Review total: <span id="reviewTotal">฿0.00</span></strong></p><div class="actions"><button id="saveBtn" type="button">💾 Save to my ledger</button><button id="cancelBtn" type="button" class="secondary">Cancel</button></div></div></section>
 <section id="history" class="screen hidden"><div class="panel"><div class="section-head"><h2>Transaction history</h2><span class="subtle">Search & edit</span></div><label for="historySearch">Search description</label><input id="historySearch" type="search" placeholder="Try BTS, Starlight, coffee…"><div class="filter-grid"><div><label for="month">Month</label><select id="month"><option value="">All dates</option></select></div><div><label for="historyCategory">Category</label><select id="historyCategory"><option value="">All categories</option></select></div></div><p id="historyCount" class="muted"></p><div id="historyItems"></div></div></section>
@@ -93,6 +93,22 @@ const RULES_KEY='commies-ledger-category-rules-v1';
 function ruleKey(t){return String(t||'').toLowerCase().replace(/[^a-z0-9ก-๙]+/gi,' ').trim()}
 function learnedCategory(t){try{const rules=JSON.parse(localStorage.getItem(RULES_KEY)||'{}');return rules[ruleKey(t)]||null}catch(e){return null}}
 function learnCategories(rows){try{const rules=JSON.parse(localStorage.getItem(RULES_KEY)||'{}');rows.forEach(e=>{if(categories.includes(e.category)&&e.description)rules[ruleKey(e.description)]=e.category});localStorage.setItem(RULES_KEY,JSON.stringify(rules))}catch(e){}}
+function merchantCategory(t){
+ try{
+  const rules=JSON.parse(localStorage.getItem(RULES_KEY)||'{}'),words=ruleKey(t).split(' ').filter(x=>x.length>=3);
+  if(!words.length)return null;
+  const votes={};
+  for(const [key,category] of Object.entries(rules)){
+   if(!categories.includes(category))continue;
+   const terms=key.split(' ').filter(x=>x.length>=3);
+   if(!terms.length)continue;
+   const common=terms.filter(x=>words.includes(x));
+   if(common.length&&common.length/Math.max(words.length,terms.length)>=0.5)votes[category]=(votes[category]||0)+common.length;
+  }
+  const sorted=Object.entries(votes).sort((a,b)=>b[1]-a[1]);
+  return sorted.length&&(!sorted[1]||sorted[0][1]>sorted[1][1])?sorted[0][0]:null;
+ }catch(e){return null}
+}
 function classify(t){
  const learned=learnedCategory(t);if(learned&&categories.includes(learned))return learned;
  const s=t.toLowerCase();
@@ -106,7 +122,7 @@ function classify(t){
  if(/breakfast|lunch|dinner|coffee|tea|bubble|food|snack|rice|noodle|drink|juice|อาหาร|ข้าว|กาแฟ|ชา/.test(s))return 'Food & Drinks';
  if(/gift|mom|dad|sister|parents|donation|บริจาค|แม่|พ่อ/.test(s))return 'Gifts & Family';
  if(/shirt|shoes|watch|shopping|uniqlo|\bbag\b|เสื้อ|รองเท้า/.test(s))return 'Shopping';
- return 'Other';
+ return merchantCategory(t)||'Other';
 }
 function parseLine(line){
  const t=String(line||'').trim();if(!t)return null;
@@ -191,7 +207,9 @@ function renderDraft(){
 }
 function sumDraft(){$('reviewTotal').textContent=money(draft.reduce((s,e)=>s+(Number(e.amount)||0),0))}
 function uuid(){return typeof crypto!=='undefined'&&typeof crypto.randomUUID==='function'?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2)}
-function save(){if(!draft.length){notify('Add at least one expense first.','error');return}if(reviewHadSkipped&&!reviewSkipApproved){notify('Confirm the skipped text before saving.','error');return}if(draft.some(e=>!String(e.description||'').trim())){notify('Every expense needs a description.','error');return}if(draft.some(e=>!Number.isFinite(e.amount)||e.amount<=0)){notify('Please correct amounts before saving.','error');return}const old=entries.slice(),now=new Date().toISOString();entries=entries.concat(draft.map(e=>({...e,id:uuid(),createdAt:now})));if(!persist()){entries=old;return}learnCategories(draft);rememberCorrection();window.dispatchEvent(new Event('ledger-local-change'));const count=draft.length;draft=[];reviewHadSkipped=false;reviewSkipApproved=false;$('raw').value='';$('reviewPanel').classList.add('hidden');refresh();notify('Saved '+count+' transaction(s).')}
+function save(){if(!draft.length){notify('Add at least one expense first.','error');return}if(reviewHadSkipped&&!reviewSkipApproved){notify('Confirm the skipped text before saving.','error');return}if(draft.some(e=>!String(e.description||'').trim())){notify('Every expense needs a description.','error');return}if(draft.some(e=>!Number.isFinite(e.amount)||e.amount<=0)){notify('Please correct amounts before saving.','error');return}const duplicates=draft.filter(d=>entries.some(e=>e.date===d.date&&Math.abs(Number(e.amount)-Number(d.amount))<0.001&&ruleKey(e.description)===ruleKey(d.description)));
+if(duplicates.length&&!confirm('⚠️ '+duplicates.length+' possible duplicate(s) already exist on the same date with the same description and amount. Save anyway?'))return;
+const old=entries.slice(),now=new Date().toISOString();entries=entries.concat(draft.map(e=>({...e,id:uuid(),createdAt:now})));if(!persist()){entries=old;return}learnCategories(draft);rememberCorrection();window.dispatchEvent(new Event('ledger-local-change'));const count=draft.length;draft=[];reviewHadSkipped=false;reviewSkipApproved=false;$('raw').value='';$('reviewPanel').classList.add('hidden');refresh();notify('Saved '+count+' transaction(s).')}
 function months(){return [...new Set(entries.map(e=>String(e.date||'').slice(0,7)).filter(Boolean))].sort().reverse()}
 function setMonths(){const ms=months();const cat=$('historyCategory'),selected=cat.value;cat.replaceChildren();const all=el('option','All categories');all.value='';cat.append(all);categories.forEach(c=>{const o=el('option',c);o.value=c;cat.append(o)});cat.value=categories.includes(selected)?selected:'';[['month',true],['trendMonth',false]].forEach(([id,all])=>{const node=$(id),old=node.value;node.replaceChildren();if(all){const o=el('option','All dates');o.value='';node.append(o)}ms.forEach(m=>{const o=el('option',m);o.value=m;node.append(o)});node.value=ms.includes(old)||all&&old===''?old:(all?'':ms[0]||'')})}
 
