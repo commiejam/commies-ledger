@@ -1,0 +1,10 @@
+{
+  "name": "Commie's Ledger",
+  "short_name": "Ledger",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f7fb",
+  "theme_color": "#17233a",
+  "icons": []
+}
