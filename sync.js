@@ -6,11 +6,11 @@ const $=id=>document.getElementById(id);
 let user=null,busy=false,queued=false;
 function state(msg,kind=''){$('syncStatus').textContent=msg;$('syncStatus').dataset.kind=kind;}
 function show(){ $('signedOut').hidden=!!user;$('signedIn').hidden=!user;$('syncUser').textContent=user?.email||'';}
-function toRow(e){return {id:String(e.id),user_id:user.id,date:e.date,description:String(e.description||'Expense'),amount:Number(e.amount),category:String(e.category||'Other'),status:e.status==='pending'?'pending':'paid',created_at:validDate(e.createdAt)};}
+function toRow(e){return {id:String(e.id),user_id:user.id,date:e.date,description:String(e.description||'Expense'),amount:Number(e.amount),category:String(e.category||'Other'),status:e.status==='pending'?'pending':'paid',subcategory:String(e.subcategory||''),created_at:validDate(e.createdAt)};}
 function validDate(x){return x&&!isNaN(Date.parse(x))?new Date(x).toISOString():new Date().toISOString();}
-function toLocal(e){return {id:e.id,date:e.date,description:e.description,amount:Number(e.amount),category:e.category,status:e.status,createdAt:e.created_at};}
+function toLocal(e){return {id:e.id,date:e.date,description:e.description,amount:Number(e.amount),category:e.category,subcategory:e.subcategory||'',status:e.status,createdAt:e.created_at};}
 async function sync(){
- if(!user||busy){queued=true;return}
+ if(!user)return;if(busy){queued=true;return}
  busy=true;queued=false;state('Syncing…');
  try{
   // Upload local records before pulling, so no device's unsynced records are overwritten.
@@ -22,11 +22,11 @@ async function sync(){
   }
   let all=[],from=0;
   while(true){
-   const {data,error}=await client.from('ledger_entries').select('id,date,description,amount,category,status,created_at').order('date',{ascending:false}).range(from,from+999);
+   const {data,error}=await client.from('ledger_entries').select('id,date,description,amount,category,subcategory,status,created_at').order('date',{ascending:false}).range(from,from+999);
    if(error)throw error;
    all.push(...data);if(data.length<1000)break;from+=1000;
   }
-  window.ledgerBridge.mergeEntries(all.map(toLocal));
+  const merged=window.ledgerBridge.mergeEntries(all.map(toLocal));if(merged===false)throw Error('Could not save downloaded records locally. Export a JSON backup before retrying.');
   state('Synced ✓ · '+all.length+' cloud records','ok');
  }catch(e){state('Sync failed: '+e.message+' · Local records kept. Retry when online.','error')}
  finally{busy=false;if(queued&&user){queued=false;setTimeout(sync,250)}}
