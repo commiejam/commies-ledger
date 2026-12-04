@@ -74,7 +74,7 @@ html:not([data-theme="light"]) nav.tabs button.active,
 html:not([data-theme="light"]) nav.tabs button.active:not(.danger):not(.secondary){background:#303036!important;color:#fff!important}
 html:not([data-theme="light"]) nav.tabs button.active:after{background:#bba1e6!important}
 .draft-head{font-weight:700;margin-bottom:8px;color:#c5a9f0}.draft-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.draft-grid>div{min-width:0}.draft-grid input,.draft-grid select{width:100%;min-width:0}.draft-grid label{font-size:12px;margin:4px 0}.draft-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.draft-actions button{padding:8px 10px}.correction-warning{margin:14px 0;padding:12px;border-radius:12px;background:#42351f;color:#ffe0a6}.correction-warning label{display:flex;align-items:flex-start;gap:10px;font-size:13px}.correction-warning input{width:18px;flex:none;margin:3px 0}@media(max-width:370px){.draft-grid{grid-template-columns:1fr}}</style><script>try{const t=localStorage.getItem("commies-ledger-theme");document.documentElement.dataset.theme=t==='light'?'light':'dark'}catch(e){}</script></head><body>
-<header><span style="font-size:11px;color:#bca6d8">✦ NIGHT EDITION · v3.11.1</span><h1>🐈‍⬛ Commie's Ledger <span class="brand-sparkle">✦</span></h1><div class="muted">Expenses, without the spreadsheet gymnastics.</div></header>
+<header><span style="font-size:11px;color:#bca6d8">✦ NIGHT EDITION · v3.11.2</span><h1>🐈‍⬛ Commie's Ledger <span class="brand-sparkle">✦</span></h1><div class="muted">Expenses, without the spreadsheet gymnastics.</div></header>
 <div id="message" role="status" aria-live="polite"></div>
 <section id="home" class="screen"><div class="hero" id="monthHero" role="button" tabindex="0" aria-label="Open monthly dashboard" style="cursor:pointer"><div class="muted">This month · paid spending · tap for details ↗</div><div class="total" id="homeTotal">฿0.00</div><div class="muted" id="homeCompare">Your spending at a glance</div></div><div class="kpis"><div class="kpi"><span class="subtle">Today · paid</span><strong id="homeToday">฿0.00</strong></div><div class="kpi"><span class="subtle">Pending</span><strong id="homePending">฿0.00</strong></div></div><div class="quick-actions"><button type="button" id="quickAdd">＋ Add expenses</button><button type="button" id="quickHistory" class="secondary">View history</button></div><div class="panel" id="judgmentPanel"><div class="section-head"><h2>🐾 Starlight’s Daily Judgment</h2><span class="subtle" id="judgmentDate"></span></div><p id="judgmentText" aria-live="polite" style="line-height:1.6;margin:10px 0 14px"></p><button type="button" class="secondary" id="roastAgain">😈 Roast me again</button></div><div class="panel"><div class="section-head"><h2>Recent transactions</h2><span class="subtle" id="recentCount"></span></div><div id="recentItems"></div></div></section><section id="add" class="screen hidden"><div class="panel"><div class="prompt-heading"><span class="prompt-avatar">🐈‍⬛</span><div><h2>Tell me what you spent 💬</h2><p class="muted">Type naturally. I learn categories from your corrections.</p></div></div><label for="date">📅 When did this happen?</label><div style="display:flex;gap:8px;align-items:center"><input id="date" type="date" style="flex:1;min-width:0"><button id="dateToday" type="button" class="secondary">Today</button></div><label for="raw">✍️ Your expense prompt</label><div class="prompt-composer"><textarea id="raw" placeholder="Dear Ledger…&#10;🚆 BTS 32&#10;☕ Breakfast 90&#10;🐈 Starlight flea genocide 99"></textarea><div class="prompt-footer"><span>🐾 I suggest. You approve.</span><span>฿ THB</span></div></div><div class="quick-actions" aria-label="Quick expense examples"><button type="button" class="secondary mini" data-example="Taxi bike 15">🏍️ Taxi bike</button><button type="button" class="secondary mini" data-example="BTS 32">🚆 BTS</button><button type="button" class="secondary mini" data-example="Coffee 65">☕ Coffee</button><button type="button" class="secondary mini" data-example="Starlight food 90">🐈 Starlight</button></div><p class="muted">Write naturally: one expense per line, or separate purchases with “and”, “then”, or commas. I suggest categories from keywords and past corrections. Check the review before saving.</p><button id="reviewBtn" type="button">✨ Decode my expenses</button></div><div id="reviewPanel" class="panel hidden"><h2>🐾 Did I get that right?</h2><p class="muted" id="reviewNotice">Confirm amounts and categories before saving.</p><div id="reviewItems"></div><p><strong>Review total: <span id="reviewTotal">฿0.00</span></strong></p><div class="actions"><button id="saveBtn" type="button">💾 Save to my ledger</button><button id="cancelBtn" type="button" class="secondary">Cancel</button></div></div></section>
 <section id="history" class="screen hidden"><div class="panel"><div class="section-head"><h2>Transaction history</h2><span class="subtle">Search & edit</span></div><label for="historySearch">Search description</label><input id="historySearch" type="search" placeholder="Try BTS, Starlight, coffee…"><div class="filter-grid"><div><label for="month">Month</label><select id="month"><option value="">All dates</option></select></div><div><label for="historyCategory">Category</label><select id="historyCategory"><option value="">All categories</option></select></div></div><p id="historyCount" class="muted"></p><div id="historyItems"></div></div></section>
@@ -231,7 +231,7 @@ function sumDraft(){$('reviewTotal').textContent=money(draft.reduce((s,e)=>s+(Nu
 function uuid(){return typeof crypto!=='undefined'&&typeof crypto.randomUUID==='function'?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2)}
 function save(){if(!draft.length){notify('Add at least one expense first.','error');return}if(reviewHadSkipped&&!reviewSkipApproved){notify('Confirm the skipped text before saving.','error');return}if(draft.some(e=>!String(e.description||'').trim())){notify('Every expense needs a description.','error');return}if(draft.some(e=>!Number.isFinite(e.amount)||e.amount<=0)){notify('Please correct amounts before saving.','error');return}const duplicates=draft.filter(d=>entries.some(e=>e.date===d.date&&Math.abs(Number(e.amount)-Number(d.amount))<0.001&&ruleKey(e.description)===ruleKey(d.description)));
 if(duplicates.length&&!confirm('⚠️ '+duplicates.length+' possible duplicate(s) already exist on the same date with the same description and amount. Save anyway?'))return;
-const old=entries.slice(),now=new Date().toISOString();entries=entries.concat(draft.map(e=>({...e,id:uuid(),createdAt:now})));if(!persist()){entries=old;return}learnCategories(draft);rememberCorrection();window.dispatchEvent(new Event('ledger-local-change'));const count=draft.length;draft=[];reviewHadSkipped=false;reviewSkipApproved=false;$('raw').value='';$('reviewPanel').classList.add('hidden');refresh();notify('Saved '+count+' transaction(s).')}
+const old=entries.slice(),now=new Date().toISOString();entries=entries.concat(draft.map(e=>({...e,id:uuid(),createdAt:now})));if(!persist()){entries=old;return}learnCategories(draft);rememberCorrection();window.dispatchEvent(new Event('ledger-local-change'));const count=draft.length;draft=[];reviewHadSkipped=false;reviewSkipApproved=false;$('raw').value='';$('reviewPanel').classList.add('hidden');refresh();notify('Saved '+count+' transaction(s). 🐾 '+$('judgmentText').textContent)}
 function months(){return [...new Set(entries.map(e=>String(e.date||'').slice(0,7)).filter(Boolean))].sort().reverse()}
 function setMonths(){const ms=months();const cat=$('historyCategory'),selected=cat.value;cat.replaceChildren();const all=el('option','All categories');all.value='';cat.append(all);categories.forEach(c=>{const o=el('option',c);o.value=c;cat.append(o)});cat.value=categories.includes(selected)?selected:'';[['month',true],['trendMonth',false]].forEach(([id,all])=>{const node=$(id),old=node.value;node.replaceChildren();if(all){const o=el('option','All dates');o.value='';node.append(o)}ms.forEach(m=>{const o=el('option',m);o.value=m;node.append(o)});node.value=ms.includes(old)||all&&old===''?old:(all?'':ms[0]||'')})}
 
@@ -250,7 +250,7 @@ let roastRound=0;
 function renderJudgment(){
  const day=today(),yesterdayDate=new Date(day+'T12:00:00');yesterdayDate.setDate(yesterdayDate.getDate()-1);
  const yesterday=yesterdayDate.getFullYear()+'-'+String(yesterdayDate.getMonth()+1).padStart(2,'0')+'-'+String(yesterdayDate.getDate()).padStart(2,'0');
- const paid=entries.filter(e=>e.status!=='pending'&&e.date===yesterday),sum=total(paid);
+ const paidToday=entries.filter(e=>e.status!=='pending'&&e.date===day),paidYesterday=entries.filter(e=>e.status!=='pending'&&e.date===yesterday);const paid=paidToday.length?paidToday:paidYesterday,period=paidToday.length?'Today':'Yesterday',sum=total(paid);
  const cats={};paid.forEach(e=>{const k=e.category||'Other';cats[k]=(cats[k]||0)+Number(e.amount||0)});
  const top=Object.keys(cats).sort((a,b)=>cats[b]-cats[a])[0]||'';
  const catSum=cats[top]||0;
@@ -261,32 +261,32 @@ function renderJudgment(){
   'Zero recorded spending yesterday. Starlight is impressed. And suspicious.'
  ];
  else if(top==='Starlight / Pets')jokes=[
-  'Yesterday, '+money(catSum)+' went to the royal household. Finally, appropriate priorities. 🐈',
+  period+', '+money(catSum)+' went to the royal household. Finally, appropriate priorities. 🐈',
   'His Majesty approves the '+money(catSum)+' pet budget. Your own budget remains under investigation.',
   'Pet expenses: '+money(catSum)+'. Starlight calls this essential infrastructure.'
  ];
  else if(top==='Shopping')jokes=[
   'Shopping led yesterday at '+money(catSum)+'. Your cart is thriving. Your wallet requests privacy. 🛒',
-  'Yesterday’s shopping: '+money(catSum)+'. Did the checkout button personally challenge you?',
+  period+'’s shopping: '+money(catSum)+'. Did the checkout button personally challenge you?',
   'Starlight reviewed your '+money(catSum)+' shopping spree and has requested receipts. All of them.'
  ];
  else if(top==='Food & Drinks')jokes=[
   'Food and drinks led yesterday at '+money(catSum)+'. Your stomach has excellent lobbying skills. 🍜',
-  'Yesterday’s food budget: '+money(catSum)+'. At least someone in this household is being fed.',
+  period+'’s food budget: '+money(catSum)+'. At least someone in this household is being fed.',
   'Starlight sees '+money(catSum)+' in food and drinks. Was any of it fish? Asking for a monarch.'
  ];
  else if(top==='Transport')jokes=[
   'Transport led yesterday at '+money(catSum)+'. Your wallet has been commuting harder than you. 🏍️',
-  'Yesterday’s transport: '+money(catSum)+'. The BTS and taxi bikes send their regards.',
+  period+'’s transport: '+money(catSum)+'. The BTS and taxi bikes send their regards.',
   'Starlight reviewed your '+money(catSum)+' travel bill and still refuses to leave the house.'
  ];
  else jokes=[
-  'Yesterday: '+paid.length+' paid entries totaling '+money(sum)+'. The royal audit has begun. 📋',
+  period+': '+paid.length+' paid entries totaling '+money(sum)+'. The royal audit has begun. 📋',
   'Your wallet reported '+money(sum)+' in spending yesterday. Starlight demands a written explanation.',
-  'Yesterday cost '+money(sum)+'. Starlight would like to know whether this includes treats.'
+  period+' cost '+money(sum)+'. Starlight would like to know whether this includes treats.'
  ];
  const hash=[...day].reduce((n,c)=>n*31+c.charCodeAt(0),7)>>>0;
- $('judgmentDate').textContent='Yesterday · '+yesterday;
+ $('judgmentDate').textContent=period+' · '+(paidToday.length?day:yesterday);
  $('judgmentText').textContent=jokes[(hash+roastRound)%jokes.length];
 }
 function renderHome(){
