@@ -74,7 +74,7 @@ html:not([data-theme="light"]) nav.tabs button.active,
 html:not([data-theme="light"]) nav.tabs button.active:not(.danger):not(.secondary){background:#303036!important;color:#fff!important}
 html:not([data-theme="light"]) nav.tabs button.active:after{background:#bba1e6!important}
 .draft-head{font-weight:700;margin-bottom:8px;color:#c5a9f0}.draft-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.draft-grid>div{min-width:0}.draft-grid input,.draft-grid select{width:100%;min-width:0}.draft-grid label{font-size:12px;margin:4px 0}.draft-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.draft-actions button{padding:8px 10px}.correction-warning{margin:14px 0;padding:12px;border-radius:12px;background:#42351f;color:#ffe0a6}.correction-warning label{display:flex;align-items:flex-start;gap:10px;font-size:13px}.correction-warning input{width:18px;flex:none;margin:3px 0}@media(max-width:370px){.draft-grid{grid-template-columns:1fr}}</style><script>try{const t=localStorage.getItem("commies-ledger-theme");document.documentElement.dataset.theme=t==='light'?'light':'dark'}catch(e){}</script></head><body>
-<header><span style="font-size:11px;color:#bca6d8">✦ NIGHT EDITION · v3.11.2</span><h1>🐈‍⬛ Commie's Ledger <span class="brand-sparkle">✦</span></h1><div class="muted">Expenses, without the spreadsheet gymnastics.</div></header>
+<header><span style="font-size:11px;color:#bca6d8">✦ NIGHT EDITION · v3.11.3</span><h1>🐈‍⬛ Commie's Ledger <span class="brand-sparkle">✦</span></h1><div class="muted">Expenses, without the spreadsheet gymnastics.</div></header>
 <div id="message" role="status" aria-live="polite"></div>
 <section id="home" class="screen"><div class="hero" id="monthHero" role="button" tabindex="0" aria-label="Open monthly dashboard" style="cursor:pointer"><div class="muted">This month · paid spending · tap for details ↗</div><div class="total" id="homeTotal">฿0.00</div><div class="muted" id="homeCompare">Your spending at a glance</div></div><div class="kpis"><div class="kpi"><span class="subtle">Today · paid</span><strong id="homeToday">฿0.00</strong></div><div class="kpi"><span class="subtle">Pending</span><strong id="homePending">฿0.00</strong></div></div><div class="quick-actions"><button type="button" id="quickAdd">＋ Add expenses</button><button type="button" id="quickHistory" class="secondary">View history</button></div><div class="panel" id="judgmentPanel"><div class="section-head"><h2>🐾 Starlight’s Daily Judgment</h2><span class="subtle" id="judgmentDate"></span></div><p id="judgmentText" aria-live="polite" style="line-height:1.6;margin:10px 0 14px"></p><button type="button" class="secondary" id="roastAgain">😈 Roast me again</button></div><div class="panel"><div class="section-head"><h2>Recent transactions</h2><span class="subtle" id="recentCount"></span></div><div id="recentItems"></div></div></section><section id="add" class="screen hidden"><div class="panel"><div class="prompt-heading"><span class="prompt-avatar">🐈‍⬛</span><div><h2>Tell me what you spent 💬</h2><p class="muted">Type naturally. I learn categories from your corrections.</p></div></div><label for="date">📅 When did this happen?</label><div style="display:flex;gap:8px;align-items:center"><input id="date" type="date" style="flex:1;min-width:0"><button id="dateToday" type="button" class="secondary">Today</button></div><label for="raw">✍️ Your expense prompt</label><div class="prompt-composer"><textarea id="raw" placeholder="Dear Ledger…&#10;🚆 BTS 32&#10;☕ Breakfast 90&#10;🐈 Starlight flea genocide 99"></textarea><div class="prompt-footer"><span>🐾 I suggest. You approve.</span><span>฿ THB</span></div></div><div class="quick-actions" aria-label="Quick expense examples"><button type="button" class="secondary mini" data-example="Taxi bike 15">🏍️ Taxi bike</button><button type="button" class="secondary mini" data-example="BTS 32">🚆 BTS</button><button type="button" class="secondary mini" data-example="Coffee 65">☕ Coffee</button><button type="button" class="secondary mini" data-example="Starlight food 90">🐈 Starlight</button></div><p class="muted">Write naturally: one expense per line, or separate purchases with “and”, “then”, or commas. I suggest categories from keywords and past corrections. Check the review before saving.</p><button id="reviewBtn" type="button">✨ Decode my expenses</button></div><div id="reviewPanel" class="panel hidden"><h2>🐾 Did I get that right?</h2><p class="muted" id="reviewNotice">Confirm amounts and categories before saving.</p><div id="reviewItems"></div><p><strong>Review total: <span id="reviewTotal">฿0.00</span></strong></p><div class="actions"><button id="saveBtn" type="button">💾 Save to my ledger</button><button id="cancelBtn" type="button" class="secondary">Cancel</button></div></div></section>
 <section id="history" class="screen hidden"><div class="panel"><div class="section-head"><h2>Transaction history</h2><span class="subtle">Search & edit</span></div><label for="historySearch">Search description</label><input id="historySearch" type="search" placeholder="Try BTS, Starlight, coffee…"><div class="filter-grid"><div><label for="month">Month</label><select id="month"><option value="">All dates</option></select></div><div><label for="historyCategory">Category</label><select id="historyCategory"><option value="">All categories</option></select></div></div><p id="historyCount" class="muted"></p><div id="historyItems"></div></div></section>
@@ -130,9 +130,9 @@ function classify(t){
 }
 function amountMatches(t){
  // A store name such as 7-11 is not two purchases. Only recognize standalone amounts.
- return [...String(t).matchAll(/(?:฿\\s*|THB\\s*)?(\\d[\\d,]*(?:\\.\\d{1,2})?)(?![\\w-])/gi)].filter(m=>{
+ return [...String(t).matchAll(/(?:฿\s*|THB\s*)?(\d[\d,]*(?:\.\d{1,2})?)(?![\w-])/gi)].filter(m=>{
   const start=m.index,end=start+m[0].length;
-  return !(start>0&&/[\\w-]/.test(t[start-1]))&&!(end<t.length&&t[end]==='-');
+  return !(start>0&&/[\w-]/.test(t[start-1]))&&!(end<t.length&&t[end]==='-');
  });
 }
 function parseLine(line){
@@ -141,24 +141,24 @@ function parseLine(line){
  if(matches.length!==1)return null;
  const last=matches[0],amount=Number(last[1].replace(/,/g,''));
  if(!Number.isFinite(amount)||amount<=0)return null;
- let desc=(t.slice(0,last.index)+t.slice(last.index+last[0].length)).replace(/^[\\s,;:–—-]+|[\\s,;:–—-]+$/g,'').trim()||'Expense';
- desc=desc.replace(/^(?:dear ledger|today i (?:spent|paid|bought)|i (?:spent|paid|bought)|also|then|and|plus|for)\\s*[:,-]?\\s*/i,'').trim()||desc;
- const pending=/\\b(pending|unpaid|not paid|pay later)\\b|ยังไม่จ่าย/i.test(desc);
- desc=desc.replace(/\\s*\\((?:pending|unpaid|paid)\\)\\s*$/i,'').trim();
+ let desc=(t.slice(0,last.index)+t.slice(last.index+last[0].length)).replace(/^[\s,;:–—-]+|[\s,;:–—-]+$/g,'').trim()||'Expense';
+ desc=desc.replace(/^(?:dear ledger|today i (?:spent|paid|bought)|i (?:spent|paid|bought)|also|then|and|plus|for)\s*[:,-]?\s*/i,'').trim()||desc;
+ const pending=/\b(pending|unpaid|not paid|pay later)\b|ยังไม่จ่าย/i.test(desc);
+ desc=desc.replace(/\s*\((?:pending|unpaid|paid)\)\s*$/i,'').trim();
  return {date:$('date').value||today(),description:desc,amount,category:classify(desc),status:pending?'pending':'paid'};
 }
 function interpretInput(raw){
- const lines=String(raw||'').split(/\\r?\\n|[;；]+/).map(x=>x.trim()).filter(Boolean);
+ const lines=String(raw||'').split(/\r?\n|[;；]+/).map(x=>x.trim()).filter(Boolean);
  const valid=[],skipped=[];
  for(const line of lines){
   // Split on conjunctions only when the preceding segment already ends with an amount.
   // This preserves merchant/item names such as "7-11 coke and tea 109".
-  const pieces=line.split(/,\\s+(?=[^,]*\\d)/).flatMap(segment=>{
-   const parts=[],re=/\\s+(?:and|plus|then|also|กับ|และ)\\s+/gi;
+  const pieces=line.split(/,\s+(?=[^,]*\d)/).flatMap(segment=>{
+   const parts=[],re=/\s+(?:and|plus|then|also|กับ|และ)\s+/gi;
    let start=0,m;
    while((m=re.exec(segment))){
     const before=segment.slice(start,m.index).trim();
-    if(/\\d(?:\\.\\d{1,2})?\\s*$/.test(before)&&amountMatches(before).length===1){
+    if(/\d(?:\.\d{1,2})?\s*$/.test(before)&&amountMatches(before).length===1){
      parts.push(before);start=re.lastIndex;
     }
    }
